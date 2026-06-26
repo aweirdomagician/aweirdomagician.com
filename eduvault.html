@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduVault — Open Source Learning Directory</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:       #080808;
+      --bg-alt:   #0D0808;
+      --card-bg:  #0F0A0A;
+      --card-hv:  #180A0A;
+      --red:      #CC0015;
+      --red-hi:   #FF1A2E;
+      --red-lo:   #6E0010;
+      --red-dim:  rgba(204,0,21,.14);
+      --red-line: rgba(204,0,21,.25);
+      --txt:      #F0ECEC;
+      --txt-2:    #958A8A;
+      --txt-3:    #4D4040;
+      --side:     230px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--txt);
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--red-lo); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--red); }
+
+    /* ══════════════════════════════════
+       LAYOUT
+    ══════════════════════════════════ */
+    .wrap { display: flex; min-height: 100vh; }
+
+    /* ══════════════════════════════════
+       SIDEBAR
+    ══════════════════════════════════ */
+    .sidebar {
+      width: var(--side);
+      background: var(--bg-alt);
+      border-right: 1px solid var(--red-line);
+      position: fixed;
+      top: 0; left: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      z-index: 200;
+      transition: transform .3s ease;
+    }
+    .sidebar::-webkit-scrollbar { width: 0; }
+
+    /* brand */
+    .brand {
+      padding: 26px 20px 20px;
+      border-bottom: 1px solid var(--red-line);
+      flex-shrink: 0;
+    }
+    .brand-logo {
+      font-family: 'Playfair Display', serif;
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: -.5px;
+      color: var(--txt);
+      line-height: 1;
+    }
+    .brand-logo span { color: var(--red); }
+    .brand-tag {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 2.5px;
+      color: var(--txt-3);
+      margin-top: 7px;
+      font-weight: 500;
+    }
+
+    /* search */
+    .sb-search {
+      padding: 14px 16px 12px;
+      border-bottom: 1px solid rgba(110,0,16,.25);
+      flex-shrink: 0;
+    }
+    .sb-search-inner { position: relative; }
+    .sb-search-inner input {
+      width: 100%;
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(110,0,16,.4);
+      border-radius: 7px;
+      color: var(--txt);
+      padding: 8px 10px 8px 30px;
+      font-size: 12px;
+      font-family: 'Inter', sans-serif;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .sb-search-inner input::placeholder { color: var(--txt-3); }
+    .sb-search-inner input:focus {
+      border-color: var(--red);
+      box-shadow: 0 0 0 2px rgba(204,0,21,.12);
+    }
+    .sb-icon {
+      position: absolute;
+      left: 9px; top: 50%;
+      transform: translateY(-50%);
+      color: var(--txt-3);
+      font-size: 13px;
+      pointer-events: none;
+    }
+
+    /* nav */
+    .sb-nav { padding: 14px 0; flex: 1; }
+    .sb-nav-label {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 2.5px;
+      color: var(--txt-3);
+      padding: 0 18px;
+      margin-bottom: 6px;
+    }
+    .sb-nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 18px;
+      color: var(--txt-2);
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 400;
+      transition: all .15s;
+      border-left: 2px solid transparent;
+      cursor: pointer;
+    }
+    .sb-nav-item:hover,
+    .sb-nav-item.active {
+      color: var(--txt);
+      background: var(--red-dim);
+      border-left-color: var(--red);
+    }
+    .sb-nav-item .ico { font-size: 14px; width: 18px; text-align: center; flex-shrink: 0; }
+    .sb-count {
+      margin-left: auto;
+      font-size: 10px;
+      color: var(--txt-3);
+      background: rgba(255,255,255,.05);
+      padding: 1px 6px;
+      border-radius: 12px;
+    }
+
+    /* footer */
+    .sb-foot {
+      padding: 14px 16px;
+      border-top: 1px solid rgba(110,0,16,.25);
+      font-size: 11px;
+      color: var(--txt-3);
+      line-height: 1.6;
+      flex-shrink: 0;
+    }
+    .sb-foot a { color: var(--red); text-decoration: none; }
+    .sb-foot a:hover { color: var(--red-hi); }
+
+    /* ══════════════════════════════════
+       MAIN
+    ══════════════════════════════════ */
+    .main { margin-left: var(--side); flex: 1; min-width: 0; }
+
+    /* ── HERO ── */
+    .hero {
+      background: linear-gradient(170deg, #140808 0%, var(--bg) 100%);
+      border-bottom: 1px solid var(--red-line);
+      padding: 64px 52px 48px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -80px; right: -80px;
+      width: 360px; height: 360px;
+      background: radial-gradient(circle, rgba(204,0,21,.09) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(to right, var(--red-lo), transparent 60%);
+    }
+    .hero-eye {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 3.5px;
+      color: var(--red);
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .hero-eye::before {
+      content: '';
+      display: inline-block;
+      width: 28px; height: 1px;
+      background: var(--red);
+    }
+    .hero-h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 52px;
+      font-weight: 900;
+      line-height: 1.03;
+      letter-spacing: -1.5px;
+      color: var(--txt);
+      max-width: 580px;
+      margin-bottom: 18px;
+    }
+    .hero-h1 em { font-style: italic; color: var(--red); }
+    .hero-p {
+      font-size: 14.5px;
+      color: var(--txt-2);
+      max-width: 480px;
+      line-height: 1.75;
+      margin-bottom: 36px;
+    }
+    .hero-stats { display: flex; gap: 0; align-items: stretch; }
+    .stat {
+      display: flex;
+      flex-direction: column;
+      padding: 0 28px 0 0;
+    }
+    .stat:first-child { padding-left: 0; }
+    .stat + .stat {
+      padding-left: 28px;
+      border-left: 1px solid rgba(255,255,255,.08);
+    }
+    .stat-n {
+      font-family: 'Playfair Display', serif;
+      font-size: 30px;
+      font-weight: 700;
+      color: var(--txt);
+      line-height: 1;
+    }
+    .stat-l {
+      font-size: 10px;
+      color: var(--txt-3);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-top: 4px;
+    }
+
+    /* ── SECTION ── */
+    .section {
+      padding: 52px 52px 48px;
+      border-bottom: 1px solid rgba(110,0,16,.18);
+    }
+    .sec-head {
+      display: flex;
+      align-items: flex-end;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .sec-num {
+      font-family: 'Playfair Display', serif;
+      font-size: 88px;
+      font-weight: 900;
+      color: rgba(110,0,16,.18);
+      line-height: .8;
+      letter-spacing: -4px;
+      user-select: none;
+      flex-shrink: 0;
+    }
+    .sec-meta {}
+    .sec-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -.5px;
+      color: var(--txt);
+      line-height: 1.1;
+    }
+    .sec-title span { color: var(--red); }
+    .sec-sub {
+      font-size: 11px;
+      color: var(--txt-3);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-top: 5px;
+    }
+    .sec-rule {
+      height: 1px;
+      background: linear-gradient(to right, var(--red-lo) 0%, transparent 55%);
+      margin-bottom: 28px;
+    }
+
+    /* ── CARDS GRID ── */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(272px, 1fr));
+      gap: 13px;
+    }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid rgba(255,255,255,.05);
+      border-radius: 10px;
+      padding: 18px;
+      transition: background .18s, border-color .18s, transform .18s, box-shadow .18s;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+    .card:hover {
+      background: var(--card-hv);
+      border-color: rgba(204,0,21,.35);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 32px rgba(204,0,21,.1), 0 2px 8px rgba(0,0,0,.5);
+    }
+    .card-glow {
+      position: absolute;
+      top: -30px; right: -30px;
+      width: 80px; height: 80px;
+      background: radial-gradient(circle, rgba(204,0,21,.12), transparent 70%);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .25s;
+    }
+    .card:hover .card-glow { opacity: 1; }
+
+    .c-top { display: flex; align-items: flex-start; gap: 12px; }
+    .c-icon {
+      width: 40px; height: 40px;
+      border-radius: 9px;
+      background: var(--red-dim);
+      border: 1px solid rgba(204,0,21,.2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 19px;
+      flex-shrink: 0;
+      transition: background .18s;
+    }
+    .card:hover .c-icon { background: rgba(204,0,21,.22); }
+    .c-info { flex: 1; min-width: 0; }
+    .c-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--txt);
+      line-height: 1.2;
+      margin-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .c-type {
+      font-size: 10px;
+      color: var(--red);
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      font-weight: 600;
+    }
+
+    /* badges */
+    .badge {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .b-free     { background: rgba(0,200,100,.1); color: #00C864; border: 1px solid rgba(0,200,100,.2); }
+    .b-freemium { background: rgba(100,100,255,.1); color: #8888FF; border: 1px solid rgba(100,100,255,.2); }
+    .b-paid     { background: rgba(255,180,0,.1); color: #FFB400; border: 1px solid rgba(255,180,0,.2); }
+    .b-rank     { background: var(--red-dim); color: var(--red); border: 1px solid rgba(204,0,21,.3); }
+
+    .c-desc {
+      font-size: 12px;
+      color: var(--txt-2);
+      line-height: 1.65;
+      flex: 1;
+    }
+    .c-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: auto;
+      gap: 8px;
+    }
+    .c-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+    .tag {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(255,255,255,.05);
+      color: var(--txt-3);
+      border: 1px solid rgba(255,255,255,.07);
+      font-weight: 500;
+    }
+    .c-link {
+      font-size: 11px;
+      color: var(--red);
+      text-decoration: none;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: color .15s;
+    }
+    .c-link:hover { color: var(--red-hi); }
+
+    /* ── NO RESULTS ── */
+    .no-results {
+      grid-column: 1 / -1;
+      padding: 32px;
+      text-align: center;
+      color: var(--txt-3);
+      font-size: 13px;
+    }
+
+    /* ── BACK TO TOP ── */
+    #btt {
+      position: fixed;
+      bottom: 28px; right: 28px;
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: var(--red);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none;
+      transition: opacity .2s, transform .2s;
+      z-index: 300;
+      box-shadow: 0 4px 16px rgba(204,0,21,.4);
+    }
+    #btt.visible { opacity: 1; pointer-events: auto; }
+    #btt:hover { transform: translateY(-3px); }
+
+    /* ── MOBILE NAV ── */
+    .mob-bar {
+      display: none;
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #0E0808;
+      border-top: 1px solid var(--red-line);
+      padding: 8px 0 10px;
+      justify-content: space-around;
+      z-index: 200;
+    }
+    .mob-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 10px;
+      color: var(--txt-3);
+      text-decoration: none;
+      padding: 0 8px;
+      transition: color .15s;
+    }
+    .mob-btn.active,
+    .mob-btn:hover { color: var(--red); }
+    .mob-btn .mico { font-size: 18px; }
+
+    /* ── FOOTER ── */
+    .site-footer {
+      background: var(--bg-alt);
+      border-top: 1px solid var(--red-line);
+      padding: 36px 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .site-footer .brand-logo { font-size: 18px; }
+    .footer-copy { font-size: 11px; color: var(--txt-3); line-height: 1.6; }
+    .footer-copy a { color: var(--red); text-decoration: none; }
+    .footer-copy a:hover { color: var(--red-hi); }
+    .footer-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+    .footer-pill {
+      font-size: 10px;
+      padding: 3px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--red-line);
+      color: var(--txt-3);
+    }
+
+    /* ══════════════════════════════════
+       RESPONSIVE
+    ══════════════════════════════════ */
+    @media (max-width: 860px) {
+      .sidebar { display: none; }
+      .main { margin-left: 0; padding-bottom: 72px; }
+      .mob-bar { display: flex; }
+      #btt { bottom: 80px; right: 18px; }
+      .hero { padding: 40px 22px 32px; }
+      .hero-h1 { font-size: 36px; }
+      .section { padding: 36px 22px 32px; }
+      .sec-num { font-size: 58px; }
+      .site-footer { padding: 28px 22px; flex-direction: column; align-items: flex-start; }
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    @media (min-width: 1400px) {
+      .grid { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+    }
+
+    /* ── Animate cards in ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .card { animation: fadeUp .35s ease both; }
+  </style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- ═══ SIDEBAR ═══ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-logo">Edu<span>Vault</span></div>
+      <div class="brand-tag">Open Source · Knowledge Directory</div>
+    </div>
+
+    <div class="sb-search">
+      <div class="sb-search-inner">
+        <span class="sb-icon">⌕</span>
+        <input type="text" id="searchBox" placeholder="Search all resources…" oninput="filterAll(this.value)">
+      </div>
+    </div>
+
+    <nav class="sb-nav">
+      <div class="sb-nav-label">Browse</div>
+      <a class="sb-nav-item active" href="#ai" onclick="setActive(this)">
+        <span class="ico">🤖</span> AI Tools <span class="sb-count" id="cnt-ai">20</span>
+      </a>
+      <a class="sb-nav-item" href="#study" onclick="setActive(this)">
+        <span class="ico">📚</span> Study Websites <span class="sb-count" id="cnt-study">15</span>
+      </a>
+      <a class="sb-nav-item" href="#courses" onclick="setActive(this)">
+        <span class="ico">🎓</span> Course Platforms <span class="sb-count" id="cnt-courses">13</span>
+      </a>
+      <a class="sb-nav-item" href="#universities" onclick="setActive(this)">
+        <span class="ico">🏛️</span> Top Asian Unis <span class="sb-count" id="cnt-uni">17</span>
+      </a>
+      <a class="sb-nav-item" href="#youtube" onclick="setActive(this)">
+        <span class="ico">▶</span> YouTube Channels <span class="sb-count" id="cnt-yt">15</span>
+      </a>
+    </nav>
+
+    <div class="sb-foot">
+      Open Source &amp; Free Forever<br>
+      <a href="https://github.com" target="_blank">★ Star on GitHub</a>
+      <div style="margin-top:8px;font-size:10px;">Built for learners everywhere 🌏</div>
+    </div>
+  </aside>
+
+  <!-- ═══ MAIN ═══ -->
+  <main class="main">
+
+    <!-- HERO -->
+    <div class="hero">
+      <div class="hero-eye">Open Source · Curated · Free Forever</div>
+      <h1 class="hero-h1">The <em>Complete</em><br>Learning Directory</h1>
+      <p class="hero-p">A curated, open-source index of the best AI tools, study platforms, university courses, top Asian institutions, and YouTube channels — all in one elegant place.</p>
+      <div class="hero-stats">
+        <div class="stat"><div class="stat-n">80+</div><div class="stat-l">Resources</div></div>
+        <div class="stat"><div class="stat-n">5</div><div class="stat-l">Categories</div></div>
+        <div class="stat"><div class="stat-n">17</div><div class="stat-l">Countries</div></div>
+        <div class="stat"><div class="stat-n">∞</div><div class="stat-l">Free Access</div></div>
+      </div>
+    </div>
+
+    <!-- ═══ SECTION 1: AI TOOLS ═══ -->
+    <section class="section" id="ai">
+      <div class="sec-head">
+        <div class="sec-num">01</div>
+        <div class="sec-meta">
+          <h2 class="sec-title">AI <span>Tools</span></h2>
+          <div class="sec-sub">The most powerful AI assistants &amp; platforms</div>
+        </div>
+      </div>
+      <div class="sec-rule"></div>
+      <div class="grid" id="g-ai"></div>
+    </section>
+
+    <!-- ═══ SECTION 2: STUDY WEBSITES ═══ -->
+    <section class="section" id="study">
+      <div class="sec-head">
+        <div class="sec-num">02</div>
+        <div class="sec-meta">
+          <h2 class="sec-title">Study <span>Websites</span></h2>
+          <div class="sec-sub">Free &amp; premium destinations for self-learners</div>
+        </div>
+      </div>
+      <div class="sec-rule"></div>
+      <div class="grid" id="g-study"></div>
+    </section>
+
+    <!-- ═══ SECTION 3: COURSE PLATFORMS ═══ -->
+    <section class="section" id="courses">
+      <div class="sec-head">
+        <div class="sec-num">03</div>
+        <div class="sec-meta">
+          <h2 class="sec-title">Course <span>Platforms</span></h2>
+          <div class="sec-sub">University-level journeys &amp; certifications</div>
+        </div>
+      </div>
+      <div class="sec-rule"></div>
+      <div class="grid" id="g-courses"></div>
+    </section>
+
+    <!-- ═══ SECTION 4: UNIVERSITIES ═══ -->
+    <section class="section" id="universities">
+      <div class="sec-head">
+        <div class="sec-num">04</div>
+        <div class="sec-meta">
+          <h2 class="sec-title">Top Asian <span>Universities</span></h2>
+          <div class="sec-sub">World-class institutions across Asia</div>
+        </div>
+      </div>
+      <div class="sec-rule"></div>
+      <div class="grid" id="g-uni"></div>
+    </section>
+
+    <!-- ═══ SECTION 5: YOUTUBE ═══ -->
+    <section class="section" id="youtube">
+      <div class="sec-head">
+        <div class="sec-num">05</div>
+        <div class="sec-meta">
+          <h2 class="sec-title">YouTube <span>Channels</span></h2>
+          <div class="sec-sub">The best educational creators on the platform</div>
+        </div>
+      </div>
+      <div class="sec-rule"></div>
+      <div class="grid" id="g-yt"></div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="site-footer">
+      <div>
+        <div class="brand-logo">Edu<span style="color:var(--red)">Vault</span></div>
+        <div class="footer-copy" style="margin-top:8px;">
+          Open source, always free. <a href="https://github.com" target="_blank">Contribute on GitHub ↗</a>
+        </div>
+      </div>
+      <div class="footer-pills">
+        <span class="footer-pill">🤖 AI Tools</span>
+        <span class="footer-pill">📚 Study</span>
+        <span class="footer-pill">🎓 Courses</span>
+        <span class="footer-pill">🏛️ Universities</span>
+        <span class="footer-pill">▶ YouTube</span>
+      </div>
+    </footer>
+
+  </main>
+</div>
+
+<!-- MOBILE NAV -->
+<nav class="mob-bar">
+  <a class="mob-btn active" href="#ai"><span class="mico">🤖</span>AI</a>
+  <a class="mob-btn" href="#study"><span class="mico">📚</span>Study</a>
+  <a class="mob-btn" href="#courses"><span class="mico">🎓</span>Courses</a>
+  <a class="mob-btn" href="#universities"><span class="mico">🏛️</span>Unis</a>
+  <a class="mob-btn" href="#youtube"><span class="mico">▶</span>YouTube</a>
+</nav>
+
+<!-- BACK TO TOP -->
+<button id="btt" title="Back to top" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script>
+/* ════════════════════════════════════
+   DATA
+════════════════════════════════════ */
+const DB = {
+
+  ai: [
+    { ico:'🤖', name:'ChatGPT',          type:'Conversational AI',   desc:'OpenAI\'s flagship AI assistant for writing, coding, analysis, brainstorming, and natural conversation. The model that started the AI revolution.',                          tags:['OpenAI','GPT-4o','Chat'],   url:'https://chat.openai.com',               badge:'freemium' },
+    { ico:'✦',  name:'Claude',            type:'Conversational AI',   desc:'Anthropic\'s AI known for safety, nuanced reasoning, and long-context understanding. Excellent for research, analysis, and complex writing tasks.',                         tags:['Anthropic','Safety','Long-ctx'], url:'https://claude.ai',                   badge:'freemium' },
+    { ico:'♊', name:'Gemini',            type:'Multimodal AI',       desc:'Google\'s powerful multimodal AI for text, code, images, and audio — deeply integrated with Google Search and Workspace.',                                                   tags:['Google','Multimodal','Free'],    url:'https://gemini.google.com',           badge:'freemium' },
+    { ico:'🪟', name:'Microsoft Copilot', type:'AI Companion',        desc:'Microsoft\'s AI companion powered by GPT-4, integrated across Office 365 apps. Browse the web and get answers with citations.',                                             tags:['Microsoft','GPT-4','Office'],    url:'https://copilot.microsoft.com',       badge:'freemium' },
+    { ico:'🔍', name:'Perplexity AI',     type:'AI Search Engine',    desc:'An AI-powered search engine that delivers cited, real-time answers — bridging the gap between search engines and chatbots.',                                               tags:['Search','Citations','Real-time'],url:'https://perplexity.ai',              badge:'freemium' },
+    { ico:'💻', name:'GitHub Copilot',    type:'AI Code Assistant',   desc:'AI pair programmer for VS Code and JetBrains — suggests full code blocks in real time, powered by OpenAI Codex.',                                                          tags:['Coding','GitHub','IDE'],         url:'https://github.com/features/copilot',badge:'paid' },
+    { ico:'🖱️', name:'Cursor',            type:'AI Code Editor',      desc:'A VS Code fork rebuilt for AI-native development. Write, debug, and refactor entire codebases through natural language.',                                                   tags:['Coding','Editor','Agents'],      url:'https://cursor.sh',                  badge:'freemium' },
+    { ico:'🤗', name:'Hugging Face',      type:'ML Model Hub',        desc:'The GitHub of machine learning — discover, host, and run 500,000+ open-source AI models, datasets, and demos for free.',                                                  tags:['Open Source','Models','ML'],     url:'https://huggingface.co',             badge:'free' },
+    { ico:'🌀', name:'Mistral AI',        type:'Open-Weight LLMs',    desc:'European AI company delivering efficient, high-performance open-weight language models. Strong on reasoning and code at competitive pricing.',                               tags:['European','Open-Weight','API'],  url:'https://mistral.ai',                 badge:'freemium' },
+    { ico:'🦙', name:'Meta Llama',        type:'Open Source LLM',     desc:'Meta\'s family of open-source large language models. Run locally, fine-tune freely, and deploy without license restrictions.',                                              tags:['Meta','Open Source','Local'],    url:'https://llama.meta.com',             badge:'free' },
+    { ico:'🎨', name:'Midjourney',        type:'AI Image Generator',  desc:'The most artistically capable AI image generator. Create stunning, painterly visuals from text prompts via Discord.',                                                       tags:['Image Gen','Art','Creative'],    url:'https://midjourney.com',             badge:'paid' },
+    { ico:'🖼️', name:'DALL-E 3',          type:'AI Image Generator',  desc:'OpenAI\'s image generation model, integrated into ChatGPT. Follows instructions with remarkable accuracy and coherence.',                                                  tags:['OpenAI','Image Gen','Free+'],    url:'https://openai.com/dall-e-3',        badge:'freemium' },
+    { ico:'🎬', name:'Runway',            type:'AI Video Generator',  desc:'Professional AI video generation and editing — text to video, image to video, video inpainting, and motion brushes.',                                                       tags:['Video','Creative','Pro'],        url:'https://runwayml.com',               badge:'freemium' },
+    { ico:'🔊', name:'ElevenLabs',        type:'AI Voice Synthesis',  desc:'Hyper-realistic AI voice cloning and text-to-speech in 30+ languages. Used by major studios and content creators worldwide.',                                              tags:['Voice','TTS','Cloning'],         url:'https://elevenlabs.io',              badge:'freemium' },
+    { ico:'📓', name:'NotebookLM',        type:'Research AI',         desc:'Google\'s AI research companion. Ground responses in your own documents — summarize, Q&A, and generate audio overviews from PDFs.',                                         tags:['Google','Research','Free'],      url:'https://notebooklm.google.com',      badge:'free' },
+    { ico:'🎵', name:'Suno AI',           type:'AI Music Generator',  desc:'Generate complete songs with vocals, instrumentals, and lyrics from a text prompt in seconds. Remarkably musical output.',                                                   tags:['Music','Creative','Free+'],      url:'https://suno.ai',                    badge:'freemium' },
+    { ico:'⚡', name:'Grok (xAI)',        type:'Conversational AI',   desc:'xAI\'s model built with real-time access to X/Twitter data and a signature sharp, witty personality. Available in X Premium.',                                             tags:['xAI','Real-time','X/Twitter'],   url:'https://grok.x.ai',                 badge:'freemium' },
+    { ico:'🐋', name:'DeepSeek',          type:'Open Source AI',      desc:'Chinese open-source AI models rivaling top proprietary models at a fraction of the cost — a breakthrough in efficient AI training.',                                        tags:['Open Source','Efficient','Free'],url:'https://chat.deepseek.com',          badge:'free' },
+    { ico:'📖', name:'Notion AI',         type:'Productivity AI',     desc:'AI writing, summarizing, translation, and task management built directly into your Notion workspace.',                                                                       tags:['Productivity','Writing','Paid'], url:'https://notion.so/product/ai',       badge:'paid' },
+    { ico:'🌊', name:'Pika Labs',         type:'AI Video Generator',  desc:'Fast and accessible AI video generation from text or image prompts — ideal for short-form video and social content.',                                                       tags:['Video','Creative','Free+'],      url:'https://pika.art',                   badge:'freemium' },
+  ],
+
+  study: [
+    { ico:'🎯', name:'Khan Academy',        type:'Free Learning',        desc:'World-class education for anyone, anywhere. Free math, science, history, and test prep from K-12 through early college.',                             tags:['Free','K-12','College'],     url:'https://khanacademy.org',       badge:'free' },
+    { ico:'💡', name:'Brilliant.org',       type:'Interactive Learning', desc:'Master math, science, and computer science through hands-on, bite-sized problems. Builds genuine understanding, not memorization.',              tags:['Math','Science','CS'],       url:'https://brilliant.org',         badge:'freemium' },
+    { ico:'📇', name:'Quizlet',             type:'Flashcard Platform',   desc:'Create and study with digital flashcard sets. Access millions of user-created decks for every subject imaginable.',                               tags:['Flashcards','Memory','Free+'],url:'https://quizlet.com',          badge:'freemium' },
+    { ico:'🧮', name:'Wolfram Alpha',       type:'Computation Engine',   desc:'Step-by-step solutions to math, science, and engineering problems. Far more than a calculator — an answer engine for any discipline.',           tags:['Math','Science','STEM'],     url:'https://wolframalpha.com',      badge:'freemium' },
+    { ico:'🃏', name:'Anki',               type:'Spaced Repetition',    desc:'The gold standard for long-term memorization. Scientifically optimized flashcard system used by medical students worldwide.',                    tags:['Free','SRS','Memory'],       url:'https://apps.ankiweb.net',      badge:'free' },
+    { ico:'🌐', name:'Duolingo',            type:'Language Learning',    desc:'Learn 40+ languages through gamified daily lessons. The world\'s most popular language app — streaks, XP, and leagues included.',               tags:['Languages','Mobile','Free+'],url:'https://duolingo.com',          badge:'freemium' },
+    { ico:'💻', name:'freeCodeCamp',        type:'Coding Education',     desc:'Learn HTML, CSS, JavaScript, Python, and more with thousands of free coding challenges and earn verified certificates.',                         tags:['Free','Coding','Certificate'],url:'https://freecodecamp.org',     badge:'free' },
+    { ico:'🏰', name:'The Odin Project',    type:'Web Dev Curriculum',   desc:'A free, open-source full-stack web development curriculum with real-world projects and an active community.',                                    tags:['Free','Web Dev','Projects'],  url:'https://theodinproject.com',   badge:'free' },
+    { ico:'📜', name:'MIT OpenCourseWare',  type:'University Content',   desc:'Free access to virtually all MIT course materials — lecture notes, problem sets, exams, and video lectures. Truly free university content.',   tags:['MIT','Free','University'],    url:'https://ocw.mit.edu',          badge:'free' },
+    { ico:'🔭', name:'Google Scholar',      type:'Academic Search',      desc:'Search scholarly literature across peer-reviewed papers, theses, books, and court opinions. The starting point for any research.',             tags:['Research','Free','Papers'],   url:'https://scholar.google.com',   badge:'free' },
+    { ico:'📚', name:'Internet Archive',    type:'Digital Library',      desc:'Free access to millions of books, movies, and websites. Borrow digital books or access older editions that are out of print.',                 tags:['Free','Books','Library'],     url:'https://archive.org',          badge:'free' },
+    { ico:'🧪', name:'PhET Simulations',    type:'Science Simulations',  desc:'Free interactive science and math simulations from the University of Colorado. Run virtual physics, chemistry, and biology experiments.',       tags:['Free','Science','Visual'],    url:'https://phet.colorado.edu',    badge:'free' },
+    { ico:'🔬', name:'Exercism',            type:'Coding Practice',      desc:'Practice coding in 70+ programming languages with mentor-reviewed exercises. Community feedback helps you write better code.',                  tags:['Free','Coding','70+ Langs'],  url:'https://exercism.org',         badge:'free' },
+    { ico:'📊', name:'Desmos',             type:'Math Visualization',   desc:'Beautiful, free graphing calculator and classroom math tools. Visualize functions, explore data, and build interactive activities.',            tags:['Free','Math','Visual'],       url:'https://desmos.com',           badge:'free' },
+    { ico:'🗺️', name:'Magoosh',             type:'Test Prep',            desc:'Comprehensive test prep for GRE, GMAT, SAT, ACT, TOEFL, and more. Video lessons, practice questions, and expert explanations.',               tags:['Test Prep','GRE','SAT'],      url:'https://magoosh.com',          badge:'paid' },
+  ],
+
+  courses: [
+    { ico:'🎓', name:'Coursera',            type:'MOOC Platform',       desc:'Earn certificates and degrees from 300+ universities including Stanford, Yale, and Imperial College. Audit most courses for free.',             tags:['Degrees','Certificates','Top Unis'],url:'https://coursera.org',            badge:'freemium' },
+    { ico:'📐', name:'edX',                 type:'MOOC Platform',       desc:'MIT & Harvard-founded platform offering MicroMasters, MicroBachelors, and accredited online degrees. Strong STEM and CS programs.',          tags:['MIT','Harvard','Degrees'],          url:'https://edx.org',                 badge:'freemium' },
+    { ico:'🔮', name:'FutureLearn',         type:'MOOC Platform',       desc:'UK-based platform with short courses and degrees from international universities and cultural institutions.',                                  tags:['UK','Global','Certificates'],       url:'https://futurelearn.com',          badge:'freemium' },
+    { ico:'🛒', name:'Udemy',               type:'Skills Marketplace',  desc:'Over 220,000 courses on everything from coding to business to photography. Affordable lifetime access — often on sale.',                    tags:['Affordable','Lifetime','Huge Cat.'],url:'https://udemy.com',               badge:'paid' },
+    { ico:'💼', name:'LinkedIn Learning',   type:'Professional Skills', desc:'Business, tech, and creative skills courses with LinkedIn profile integration and certificate badges — great for career growth.',           tags:['Professional','LinkedIn','Career'], url:'https://linkedin.com/learning',   badge:'paid' },
+    { ico:'🌐', name:'Google Digital Garage',type:'Free Certificates',  desc:'Free online courses in digital marketing, data analytics, AI, and career development from Google. Earn Google-issued certificates.',       tags:['Google','Free','Digital'],          url:'https://learndigital.withgoogle.com',badge:'free' },
+    { ico:'🪟', name:'Microsoft Learn',     type:'Tech Learning Path',  desc:'Free, hands-on learning paths for Azure cloud, Microsoft 365, Power Platform, and Microsoft developer certifications.',                    tags:['Microsoft','Free','Cloud'],         url:'https://learn.microsoft.com',      badge:'free' },
+    { ico:'🔵', name:'IBM SkillsBuild',     type:'Tech Upskilling',     desc:'Free courses in AI, cybersecurity, cloud computing, and data science from IBM — with digital credentials and employer recognition.',      tags:['IBM','Free','AI+Cloud'],            url:'https://skillsbuild.org',          badge:'free' },
+    { ico:'☁️', name:'AWS Training',        type:'Cloud Learning',      desc:'Official Amazon Web Services training and certification paths — from cloud fundamentals to Solutions Architect and beyond.',              tags:['AWS','Cloud','Certificates'],       url:'https://aws.amazon.com/training',  badge:'freemium' },
+    { ico:'🏛️', name:'Stanford Online',     type:'University Courses',  desc:'Free and paid courses directly from Stanford faculty in AI, medicine, law, education, science, and business.',                            tags:['Stanford','University','AI'],       url:'https://online.stanford.edu',      badge:'freemium' },
+    { ico:'📖', name:'Harvard Online',      type:'University Courses',  desc:'Online courses from Harvard University — including the legendary, free CS50 Introduction to Computer Science with 4M+ learners.',          tags:['Harvard','CS50','Free+'],           url:'https://online.harvard.edu',       badge:'freemium' },
+    { ico:'🎨', name:'Skillshare',          type:'Creative Skills',     desc:'Project-based learning in design, illustration, photography, film, writing, and business from working creators.',                          tags:['Creative','Projects','Design'],     url:'https://skillshare.com',           badge:'paid' },
+    { ico:'⌨️', name:'Codecademy',          type:'Coding Curriculum',   desc:'Learn to code with a structured, interactive path — from HTML basics to Python, data science, and machine learning.',                    tags:['Coding','Interactive','Paths'],     url:'https://codecademy.com',           badge:'freemium' },
+  ],
+
+  uni: [
+    { ico:'🇸🇬', name:'National Univ. of Singapore',         type:'Singapore',  desc:'Ranked #1 in Asia, NUS is a global top-10 university excelling in science, engineering, computing, law, and business.',          tags:['#1 Asia','Research','Public'],  rank:'#8 World',       url:'https://nus.edu.sg' },
+    { ico:'🇸🇬', name:'Nanyang Tech. University',            type:'Singapore',  desc:'NTU is one of the world\'s top young universities, renowned for engineering, business, and interdisciplinary research.',         tags:['Top 15','Engineering','Public'],rank:'#15 World',      url:'https://ntu.edu.sg' },
+    { ico:'🇨🇳', name:'Tsinghua University',                 type:'China',      desc:'China\'s top-ranked university — an elite institution excelling in engineering, computer science, architecture, and economics.', tags:['China #1','Engineering','STEM'],rank:'#20 World',      url:'https://www.tsinghua.edu.cn/en' },
+    { ico:'🇨🇳', name:'Peking University',                   type:'China',      desc:'One of China\'s most celebrated universities, known for humanities, natural sciences, law, and international relations.',        tags:['China #2','Humanities','Public'],rank:'#17 World',     url:'https://english.pku.edu.cn' },
+    { ico:'🇯🇵', name:'University of Tokyo',                 type:'Japan',      desc:'Japan\'s most prestigious university — a world-class comprehensive research institution with centuries of academic heritage.',   tags:['Japan #1','Research','Public'], rank:'#28 World',      url:'https://www.u-tokyo.ac.jp/en' },
+    { ico:'🇯🇵', name:'Kyoto University',                    type:'Japan',      desc:'Japan\'s second most prestigious university — home to 14 Nobel Laureates and renowned for independent, creative research culture.',tags:['Nobel','Japan #2','Research'],  rank:'#46 World',      url:'https://www.kyoto-u.ac.jp/en' },
+    { ico:'🇯🇵', name:'Osaka University',                    type:'Japan',      desc:'A major Japanese research university especially strong in medicine, engineering, natural sciences, and international collaboration.', tags:['Medicine','STEM','Public'],    rank:'#68 World',      url:'https://www.osaka-u.ac.jp/en' },
+    { ico:'🇭🇰', name:'Univ. of Hong Kong',                  type:'Hong Kong',  desc:'HKU is Asia\'s world city university — leading globally in medicine, law, arts, social sciences, and humanities.',             tags:['Top 50 World','Medicine','Law'],rank:'#39 World',      url:'https://www.hku.hk' },
+    { ico:'🇭🇰', name:'HKUST',                               type:'Hong Kong',  desc:'Hong Kong University of Science and Technology — a globally recognized powerhouse in science, tech, engineering, and business.',  tags:['STEM','Business','Research'],   rank:'#47 World',      url:'https://hkust.edu.hk' },
+    { ico:'🇭🇰', name:'Chinese Univ. of Hong Kong',          type:'Hong Kong',  desc:'CUHK combines a bilingual environment with research excellence in medicine, business, science, and social science.',            tags:['Bilingual','Medicine','Top 50'],rank:'#47 Asia',       url:'https://www.cuhk.edu.hk/english' },
+    { ico:'🇰🇷', name:'Seoul National University',           type:'South Korea',desc:'South Korea\'s most prestigious comprehensive university — a national flagship excelling in STEM, law, medicine, and humanities.', tags:['Korea #1','Research','Public'], rank:'#41 World',      url:'https://en.snu.ac.kr' },
+    { ico:'🇰🇷', name:'KAIST',                               type:'South Korea',desc:'Korea Advanced Institute of Science & Technology — a world-leading research university focused on science, engineering, and tech.',tags:['STEM','Innovation','Research'], rank:'#65 World',      url:'https://www.kaist.ac.kr/en' },
+    { ico:'🇰🇷', name:'POSTECH',                             type:'South Korea',desc:'A research-focused technical university in Pohang, consistently ranked among the best engineering schools in Asia.',             tags:['Engineering','Research','STEM'],rank:'Top 100 World',  url:'https://www.postech.ac.kr/eng' },
+    { ico:'🇮🇳', name:'IIT Bombay',                          type:'India',      desc:'India\'s premier technical institute — renowned for engineering, computer science, management, and innovation programs.',         tags:['India #1 Tech','IIT','STEM'],   rank:'India Top 3',    url:'https://www.iitb.ac.in' },
+    { ico:'🇮🇳', name:'IIT Delhi',                           type:'India',      desc:'One of India\'s most selective IITs — an elite institution for engineering, sciences, management, and interdisciplinary research.',tags:['IIT','Engineering','STEM'],    rank:'India Top 5',    url:'https://home.iitd.ac.in' },
+    { ico:'🇲🇾', name:'University of Malaya',                type:'Malaysia',   desc:'Malaysia\'s oldest and highest-ranked university, excelling in medicine, engineering, natural sciences, and the humanities.',    tags:['Malaysia #1','Medicine','Public'],rank:'#65 Asia',     url:'https://www.um.edu.my' },
+    { ico:'🇹🇼', name:'National Taiwan University',          type:'Taiwan',     desc:'Taiwan\'s top-ranked comprehensive research university with global influence in STEM, life sciences, and engineering.',          tags:['Taiwan #1','Research','Public'],rank:'#68 World',      url:'https://www.ntu.edu.tw/english' },
+  ],
+
+  yt: [
+    { ico:'💥', name:'CrashCourse',                   type:'Multi-Subject',      desc:'Fast-paced, animated video series covering history, science, economics, literature, psychology, and more — perfect for exam prep.',     tags:['Free','Multi-Subject','Animated'], url:'https://youtube.com/@crashcourse',             badge:'free' },
+    { ico:'🔵', name:'3Blue1Brown',                   type:'Mathematics',         desc:'Visually stunning explanations of complex math — linear algebra, calculus, and neural networks made intuitive and beautiful.',           tags:['Math','Visual','Deep Dives'],      url:'https://youtube.com/@3blue1brown',             badge:'free' },
+    { ico:'🦆', name:'Kurzgesagt',                    type:'Science & Big Ideas', desc:'Beautiful animated explorations of science, space, existentialism, and big ideas that change how you see the world.',                   tags:['Science','Animation','Philosophy'],url:'https://youtube.com/@kurzgesagt',            badge:'free' },
+    { ico:'🧠', name:'TED-Ed',                        type:'Short Lessons',       desc:'Carefully animated short educational lessons on every topic — curated and produced by the team behind TED Talks.',                       tags:['Free','Short','Animated'],          url:'https://youtube.com/@TEDEd',                   badge:'free' },
+    { ico:'🔢', name:'Numberphile',                   type:'Mathematics',         desc:'Fascinating videos about numbers, math puzzles, and theorems — presented by actual mathematicians in an accessible way.',               tags:['Math','Theorems','Fun'],            url:'https://youtube.com/@numberphile',             badge:'free' },
+    { ico:'⚗️', name:'SciShow',                       type:'Science News',        desc:'Quick, engaging science videos covering biology, chemistry, physics, space, and weird science news every week.',                        tags:['Science','Weekly','Free'],          url:'https://youtube.com/@SciShow',                 badge:'free' },
+    { ico:'📊', name:'StatQuest with Josh Starmer',   type:'Statistics & ML',     desc:'Josh Starmer explains statistics and machine learning with unmatched clarity and enthusiasm. BAM! The best stats channel online.',       tags:['Stats','ML','Data Science'],       url:'https://youtube.com/@statquest',               badge:'free' },
+    { ico:'🧲', name:'Professor Leonard',             type:'Mathematics',         desc:'Full college-level calculus, statistics, and pre-calculus lectures in exhaustive, crystal-clear format. The professor students love.',   tags:['Math','Calculus','Full Courses'],  url:'https://youtube.com/@ProfessorLeonard',        badge:'free' },
+    { ico:'🧬', name:'The Organic Chemistry Tutor',   type:'STEM',                desc:'Comprehensive STEM tutorials covering chemistry, physics, calculus, biology, and statistics for high school and college students.',     tags:['Chemistry','Physics','STEM'],      url:'https://youtube.com/@TheOrganicChemistryTutor',badge:'free' },
+    { ico:'✈️', name:'Wendover Productions',          type:'Geography & Systems', desc:'Explores how the world works — aviation, economics, logistics, and geopolitics made fascinating. Mind-expanding systems thinking.',     tags:['Geography','Systems','Global'],    url:'https://youtube.com/@Wendover',                badge:'free' },
+    { ico:'⚡', name:'Veritasium',                    type:'Science',             desc:'Science and engineering videos that challenge your intuition and deepen your curiosity. Derek Muller\'s storytelling is unmatched.',     tags:['Science','Engineering','Free'],    url:'https://youtube.com/@veritasium',              badge:'free' },
+    { ico:'🎓', name:'MIT OpenCourseWare',            type:'University Lectures', desc:'Full MIT course lectures on YouTube — real professors, real problem sets, free. Computer science, math, physics, and more.',           tags:['MIT','University','Free'],          url:'https://youtube.com/@mitocw',                  badge:'free' },
+    { ico:'🐍', name:'Sentdex',                       type:'Python & ML',         desc:'Python programming, machine learning, and data science tutorials from beginner to advanced. Finance, NLP, and trading bots too.',      tags:['Python','ML','Data Science'],      url:'https://youtube.com/@sentdex',                 badge:'free' },
+    { ico:'📐', name:'PatrickJMT',                    type:'Mathematics',         desc:'Just Math Tutorials — concise, clear help for calculus, algebra, trigonometry, and discrete math. No fluff, just solutions.',          tags:['Math','Calculus','Free'],          url:'https://youtube.com/@patrickjmt',              badge:'free' },
+    { ico:'🔬', name:'Mark Rober',                    type:'Engineering & STEM',  desc:'Former NASA engineer turns engineering and science into spectacular video experiments that make STEM impossible to ignore.',          tags:['Engineering','STEM','Experiments'],url:'https://youtube.com/@MarkRober',              badge:'free' },
+  ],
+};
+
+/* ════════════════════════════════════
+   RENDER
+════════════════════════════════════ */
+function badgeEl(b) {
+  if (!b) return '';
+  const map = { free:'Free', freemium:'Freemium', paid:'Paid' };
+  return `<span class="badge b-${b}">${map[b]}</span>`;
+}
+
+function buildCard(item, isUni = false) {
+  const right = isUni
+    ? `<span class="badge b-rank">${item.rank}</span>`
+    : badgeEl(item.badge);
+
+  return `
+    <div class="card" onclick="window.open('${item.url}','_blank','noopener')">
+      <div class="card-glow"></div>
+      <div class="c-top">
+        <div class="c-icon">${item.ico}</div>
+        <div class="c-info">
+          <div class="c-name">${item.name}</div>
+          <div class="c-type">${item.type}</div>
+        </div>
+        ${right}
+      </div>
+      <div class="c-desc">${item.desc}</div>
+      <div class="c-foot">
+        <div class="c-tags">${item.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+        <a class="c-link" href="${item.url}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Visit ↗</a>
+      </div>
+    </div>`;
+}
+
+function renderSection(key, gridId, isUni = false) {
+  const items = DB[key];
+  document.getElementById(gridId).innerHTML = items.length
+    ? items.map(i => buildCard(i, isUni)).join('')
+    : '<div class="no-results">No resources found.</div>';
+}
+
+function renderAll() {
+  renderSection('ai',     'g-ai');
+  renderSection('study',  'g-study');
+  renderSection('courses','g-courses');
+  renderSection('uni',    'g-uni', true);
+  renderSection('yt',     'g-yt');
+}
+
+/* ════════════════════════════════════
+   SEARCH / FILTER
+════════════════════════════════════ */
+function filterSection(items, q, isUni, gridId, cntId) {
+  const filtered = q === '' ? items : items.filter(item =>
+    item.name.toLowerCase().includes(q) ||
+    item.desc.toLowerCase().includes(q) ||
+    item.type.toLowerCase().includes(q) ||
+    item.tags.some(t => t.toLowerCase().includes(q))
+  );
+  document.getElementById(gridId).innerHTML = filtered.length
+    ? filtered.map(i => buildCard(i, isUni)).join('')
+    : '<div class="no-results">No results for that search.</div>';
+  document.getElementById(cntId).textContent = filtered.length;
+}
+
+function filterAll(val) {
+  const q = val.toLowerCase().trim();
+  filterSection(DB.ai,      q, false, 'g-ai',      'cnt-ai');
+  filterSection(DB.study,   q, false, 'g-study',   'cnt-study');
+  filterSection(DB.courses, q, false, 'g-courses', 'cnt-courses');
+  filterSection(DB.uni,     q, true,  'g-uni',     'cnt-uni');
+  filterSection(DB.yt,      q, false, 'g-yt',      'cnt-yt');
+}
+
+/* ════════════════════════════════════
+   NAV ACTIVE STATE
+════════════════════════════════════ */
+function setActive(el) {
+  document.querySelectorAll('.sb-nav-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// Scroll-based active via IntersectionObserver
+setTimeout(() => {
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const id = entry.target.id;
+        const map = { ai:'ai', study:'study', courses:'courses', universities:'universities', youtube:'youtube' };
+        document.querySelectorAll('.sb-nav-item').forEach(el => {
+          el.classList.toggle('active', el.getAttribute('href') === `#${id}`);
+        });
+        document.querySelectorAll('.mob-btn').forEach(el => {
+          el.classList.toggle('active', el.getAttribute('href') === `#${id}`);
+        });
+      }
+    });
+  }, { threshold: 0.25, rootMargin: '-60px 0px -60px 0px' });
+
+  document.querySelectorAll('section[id]').forEach(s => obs.observe(s));
+}, 200);
+
+/* ════════════════════════════════════
+   BACK TO TOP
+════════════════════════════════════ */
+const btt = document.getElementById('btt');
+window.addEventListener('scroll', () => {
+  btt.classList.toggle('visible', window.scrollY > 400);
+}, { passive: true });
+
+/* ════════════════════════════════════
+   STAGGER card animations
+════════════════════════════════════ */
+function staggerCards() {
+  document.querySelectorAll('.card').forEach((card, i) => {
+    card.style.animationDelay = `${Math.min(i * 30, 300)}ms`;
+  });
+}
+
+/* ════════════════════════════════════
+   INIT
+════════════════════════════════════ */
+renderAll();
+staggerCards();
+</script>
+</body>
+</html>
